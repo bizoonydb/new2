@@ -369,7 +369,26 @@ const t0=b.title,ok=()=>/3D/i.test(String(fn?fn.textContent:''))
 const sync=()=>{const a=ok();b.classList.toggle('v3d-locked',!a);b.title=a?t0:'3D view is only available for files with 3D in the name'};
 if(fn)new MutationObserver(sync).observe(fn,{childList:true,characterData:true,subtree:true});sync();
 document.addEventListener('click',e=>{const t=e.target&&e.target.closest?e.target.closest('#view3dBtn'):null;if(!t||ok())return;e.preventDefault();e.stopImmediatePropagation();b.classList.remove('v3d-deny');void b.offsetWidth;b.classList.add('v3d-deny')},true);
-b.addEventListener('animationend',()=>b.classList.remove('v3d-deny'))})();</script></body></html>
+b.addEventListener('animationend',()=>b.classList.remove('v3d-deny'))})();</script><style>
+/* search suggestions float above everything (the top bar clips its overflow) */
+.suggestions{position:fixed!important;z-index:2000!important;right:auto!important}
+#copyToast{position:fixed;z-index:2100;left:50%;bottom:70px;transform:translateX(-50%);padding:6px 12px;border-radius:7px;background:#0c131bf0;border:1px solid #2c3e52;color:#e8f0f6;font:600 12px system-ui,Segoe UI,sans-serif;pointer-events:none;opacity:0;transition:opacity .2s}
+#copyToast.on{opacity:1}
+</style><script>(()=>{
+/* place each suggestion list right under its search field */
+const pairs=[['quickComponent','componentSuggestions'],['quickNet','netSuggestions']];
+const place=()=>{for(const[i,l]of pairs){const inp=document.getElementById(i),box=document.getElementById(l);if(!inp||!box)continue;const r=inp.getBoundingClientRect();box.style.top=(r.bottom+4)+'px';box.style.left=r.left+'px';box.style.width=Math.max(r.width,220)+'px'}};
+for(const[i,l]of pairs){const inp=document.getElementById(i),box=document.getElementById(l);if(!inp||!box)continue;inp.addEventListener('input',place);inp.addEventListener('focus',place);new MutationObserver(place).observe(box,{attributes:true,attributeFilter:['class']})}
+addEventListener('resize',place);place();
+/* clicking a component copies its name */
+const show=()=>{};
+const copy=name=>{const ok=()=>show('Copiado: '+name);const fb=()=>{const ta=document.createElement('textarea');ta.value=name;ta.style.cssText='position:fixed;left:-9999px;top:0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');ok()}catch{}ta.remove()};
+ try{if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(name).then(ok,fb);else fb()}catch{fb()}};
+let lastClickCopy=0;
+/* board click: a component or any of its pins -> copy the component name */
+document.addEventListener('click',e=>{try{if(!data||cutModeActive||drawModeActive||eraseModeActive)return;const sv=document.getElementById('canvas');if(!sv||!sv.contains(e.target))return;const pid=pendingPin,cid=pendingComponent;let txt='';if(pid!=null){const pin=data.pins?.[pid];const comp=pin&&(data.equs?.[pin.equ_id]||Object.values(data.equs||{}).find(c=>String(c.id)===String(pin.equ_id)));const cn=String(comp?.name||'').trim();txt=cn}else if(cid!=null){const c=data.equs?.[cid];txt=String(c?.name||cid).trim()}if(txt){copy(txt);lastClickCopy=Date.now()}}catch{}},true);
+const orig=selectItem;selectItem=function(x,...a){const r=orig.call(this,x,...a);try{if(kind==='equs'&&x&&Date.now()-lastClickCopy>500){const c=data?.equs?.[x.id];const n=String(c?.name||x.name||x.id||'').trim();if(n)copy(n)}}catch{}return r};
+})();</script></body></html>
 
 
 
